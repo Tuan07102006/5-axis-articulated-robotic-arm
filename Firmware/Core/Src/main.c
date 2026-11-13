@@ -25,6 +25,7 @@
 /* USER CODE BEGIN Includes */
 #include "servo.h"
 #include "bsp_servo_pwm.h"
+#include "servo_motion.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -99,7 +100,18 @@ int main(void)
 
   if (BSP_ServoPWM_Start(0U) != BSP_SERVO_PWM_OK) {
     Error_Handler();
-  }    
+  } 
+  
+  uint32_t last_update_ms = HAL_GetTick();
+
+  ServoMotion motion = {
+    .servo_id = 0U,
+    .start_angle = Servo_GetAngle(0U),
+    .target_angle = 100.0f,
+    .start_ms = last_update_ms,
+    .duration_ms = 1000U,
+    .active = true
+  };
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -107,11 +119,15 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-    Servo_SetAngle(0U, 90.0f);
-    HAL_Delay(2000U);
+    uint32_t now_ms = HAL_GetTick();
 
-    Servo_SetAngle(0U, 100.0f);
-    HAL_Delay(2000U);
+    if (motion.active && (now_ms - last_update_ms >= 20U)) {
+      last_update_ms = now_ms;
+
+      if (ServoMotion_Update(&motion, now_ms) != SERVO_OK) {
+        Error_Handler();
+      }
+    }
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
