@@ -14,6 +14,7 @@ typedef enum {
     SERVO_PWM_ERROR
 } Servo_Status;
 
+Servo_Status Servo_ValidateAngle(uint8_t servo_id, float angle);
 Servo_Status Servo_SetAngle(uint8_t servo_id, float angle);
 
 float Servo_GetAngle(uint8_t servo_id);

@@ -17,18 +17,29 @@ void Servo_Init(void) {
     }
 }
 
-Servo_Status Servo_SetAngle(uint8_t servo_id, float angle)
-{
+Servo_Status Servo_ValidateAngle(uint8_t servo_id, float angle) {
     if (servo_id >= SERVO_COUNT) {
         return SERVO_INVALID_ID;
     }
 
-    float min_angle = servo_configs[servo_id].min_angle;
-    float max_angle = servo_configs[servo_id].max_angle;
+    const Servo_Config *config = &servo_configs[servo_id];
 
-    if (!isfinite(angle) || angle < min_angle || angle > max_angle) {
+    if (!isfinite(angle) ||
+        angle < config->min_angle ||
+        angle > config->max_angle) {
         return SERVO_INVALID_ANGLE;
     }
+
+    return SERVO_OK;
+}
+
+Servo_Status Servo_SetAngle(uint8_t servo_id, float angle) {
+
+    Servo_Status status = Servo_ValidateAngle(servo_id, angle);
+    if (status != SERVO_OK) {
+        return status;
+    }
+
 
     uint16_t pulse_us = Servo_AngleToPulse(servo_id, angle);
     if (pulse_us == 0U) {
@@ -43,8 +54,7 @@ Servo_Status Servo_SetAngle(uint8_t servo_id, float angle)
     return SERVO_OK;
 }
 
-float Servo_GetAngle(uint8_t servo_id)
-{
+float Servo_GetAngle(uint8_t servo_id) {
     if (servo_id >= SERVO_COUNT)
     {
         return -1.0f;
@@ -55,6 +65,9 @@ float Servo_GetAngle(uint8_t servo_id)
 
 void Servo_Configure(uint8_t servo_id, Servo_Config config) {
     if (servo_id >= SERVO_COUNT) {
+        return;
+    }
+    if (!isfinite(config.min_angle) || !isfinite(config.max_angle)) {
         return;
     }
     if (config.min_angle <0.0f){
@@ -82,8 +95,7 @@ void Servo_Configure(uint8_t servo_id, Servo_Config config) {
 }
 
 
-uint16_t Servo_AngleToPulse(uint8_t servo_id, float angle)
-{
+uint16_t Servo_AngleToPulse(uint8_t servo_id, float angle) {
     if (servo_id >= SERVO_COUNT) {
         return 0;
     }

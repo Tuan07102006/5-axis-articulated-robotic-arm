@@ -18,7 +18,14 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "adc.h"
+#include "dma.h"
+#include "fatfs.h"
+#include "i2s.h"
+#include "spi.h"
 #include "tim.h"
+#include "usart.h"
+#include "usb_device.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -89,8 +96,17 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_TIM3_Init();
   MX_TIM4_Init();
+  MX_ADC1_Init();
+  MX_I2S3_Init();
+  MX_SPI2_Init();
+  MX_USART1_UART_Init();
+  MX_TIM2_Init();
+  MX_TIM5_Init();
+  MX_USB_DEVICE_Init();
+  MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
   Servo_Init();
 
@@ -100,18 +116,15 @@ int main(void)
 
   if (BSP_ServoPWM_Start(0U) != BSP_SERVO_PWM_OK) {
     Error_Handler();
-  } 
-  
+  }
+
+  ServoMotion motion = {0};
   uint32_t last_update_ms = HAL_GetTick();
 
-  ServoMotion motion = {
-    .servo_id = 0U,
-    .start_angle = Servo_GetAngle(0U),
-    .target_angle = 100.0f,
-    .start_ms = last_update_ms,
-    .duration_ms = 1000U,
-    .active = true
-  };
+  if (ServoMotion_Start(&motion, 0U, 100.0f, 1000U, last_update_ms)
+      != SERVO_MOTION_START_OK) {
+    Error_Handler();
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -119,6 +132,8 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
     uint32_t now_ms = HAL_GetTick();
 
     if (motion.active && (now_ms - last_update_ms >= 20U)) {
@@ -128,7 +143,6 @@ int main(void)
         Error_Handler();
       }
     }
-    /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
 }
@@ -150,13 +164,12 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
-  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
-  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
-  RCC_OscInitStruct.PLL.PLLM = 16;
-  RCC_OscInitStruct.PLL.PLLN = 200;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+  RCC_OscInitStruct.PLL.PLLM = 25;
+  RCC_OscInitStruct.PLL.PLLN = 192;
   RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV2;
   RCC_OscInitStruct.PLL.PLLQ = 4;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
